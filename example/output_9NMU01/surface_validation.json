@@ -1,0 +1,126 @@
+{
+  "p1_center_sequence": "TLMSAMTNL",
+  "p1_valid_center_sequence": "TLMSAMTNL",
+  "p1_missing_centers": [],
+  "p2_center_sequence": "AVNNARLMSSVAGSPE",
+  "p2_valid_center_sequence": "VNNARLMSSVAGSPE",
+  "p2_missing_centers": [
+    {
+      "residue": "A|(' ', 89, ' ')",
+      "amino_acid": "A",
+      "reason": "No surface vertex within the upstream 5-Angstrom cutoff"
+    }
+  ],
+  "surface/03-fp_datafile/9NMU_pmhc/p1_rho_wrt_center.npy": {
+    "shape": [
+      9,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_pmhc/p1_theta_wrt_center.npy": {
+    "shape": [
+      9,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_pmhc/p1_mask.npy": {
+    "shape": [
+      9,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_pmhc/p1_input_feat_charge.npy": {
+    "shape": [
+      9,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_pmhc/p1_input_feat_ddc.npy": {
+    "shape": [
+      9,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_pmhc/p1_input_feat_hbond.npy": {
+    "shape": [
+      9,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_pmhc/p1_input_feat_hphob.npy": {
+    "shape": [
+      9,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_pmhc/p1_input_feat_si.npy": {
+    "shape": [
+      9,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_tcr/p2_rho_wrt_center.npy": {
+    "shape": [
+      15,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_tcr/p2_theta_wrt_center.npy": {
+    "shape": [
+      15,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_tcr/p2_mask.npy": {
+    "shape": [
+      15,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_tcr/p2_input_feat_charge.npy": {
+    "shape": [
+      15,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_tcr/p2_input_feat_ddc.npy": {
+    "shape": [
+      15,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_tcr/p2_input_feat_hbond.npy": {
+    "shape": [
+      15,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_tcr/p2_input_feat_hphob.npy": {
+    "shape": [
+      15,
+      200
+    ],
+    "finite": true
+  },
+  "surface/03-fp_datafile/9NMU_tcr/p2_input_feat_si.npy": {
+    "shape": [
+      15,
+      200
+    ],
+    "finite": true
+  }
+}

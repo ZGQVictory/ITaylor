@@ -1,0 +1,24 @@
+{
+  "pmhc_sha256": "8412f3ed06f48c3d592e074456ff38b3050ffa94d9840c8b69129315454a2d21",
+  "tcr_sha256": "132675dadd7846d093cd4b85515fa9ea11e1925d5e02454ab6572455d053152f",
+  "pmhc_chains": {
+    "A": "A",
+    "C": "C",
+    "B": "B"
+  },
+  "tcr_chains": {
+    "A": "D",
+    "B": "E"
+  },
+  "cdr3a_core": "AVNNARLM",
+  "cdr3b_core": "SSVAGSPE",
+  "masif_source": "/data2/zgq/Immuno_masif/immuno_project/source",
+  "masif_python": "/data/zgq/software/anaconda3/envs/immuno_masif/bin/python3.8",
+  "masif_tbb_malloc": "/usr/lib/x86_64-linux-gnu/libtbbmalloc.so.2.5",
+  "preprocessing_order": "protonate_full_input_then_extract",
+  "surface_chain_ids": [
+    "ABC",
+    "AB"
+  ],
+  "scripts_sha256": "ed6564d2903ebc0902dbfde206be396d0bc7a5f8b40cbb6e4734a41d9b0579ce"
+}

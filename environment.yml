@@ -1,5 +1,7 @@
 name: ITaylor
 channels:
+  - conda-forge
+  - bioconda
   - defaults
 dependencies:
   - _libgcc_mutex=0.1=main
@@ -11,7 +13,7 @@ dependencies:
   - brotli-python=1.0.9=py312h6a678d5_9
   - bzip2=1.0.8=h5eee18b_6
   - c-ares=1.19.1=h5eee18b_0
-  - ca-certificates=2026.3.19=h06a4308_0
+  - ca-certificates=2026.8.13=h06a4308_0
   - colorlog=6.10.1=py312h06a4308_0
   - contourpy=1.3.1=py312hdb19cb5_0
   - cycler=0.11.0=pyhd3eb1b0_0
@@ -22,6 +24,7 @@ dependencies:
   - fonttools=4.55.3=py312h5eee18b_0
   - freetype=2.13.3=h4a9f257_0
   - greenlet=3.3.2=py312h7354ed3_0
+  - hmmer=3.3.2=hdbdd923_4
   - icu=73.1=h6a678d5_0
   - intel-openmp=2023.1.0=hdb19cb5_46306
   - ipython_pygments_lexers=1.1.1=py312h06a4308_0
@@ -75,7 +78,7 @@ dependencies:
   - numpy-base=2.0.1=py312h0da6c21_1
   - openjpeg=2.5.2=h0d4d230_1
   - openldap=2.6.4=h42fbc30_0
-  - openssl=3.5.6=h1b28b03_0
+  - openssl=3.6.4=h781a0a9_0
   - optuna=4.6.0=py312h7d7ffe9_0
   - pcre2=10.42=hebb0a14_1
   - pexpect=4.9.0=py312h06a4308_1
@@ -90,6 +93,7 @@ dependencies:
   - pyqt6-sip=13.9.1=py312h5eee18b_1
   - python=3.12.9=h5148396_0
   - python-dateutil=2.9.0post0=py312h06a4308_2
+  - python_abi=3.12=5_cp312
   - qtbase=6.7.3=hdaa5aa8_0
   - qtdeclarative=6.7.3=h6a678d5_0
   - qtsvg=6.7.3=he621ea3_0
@@ -125,6 +129,7 @@ dependencies:
   - yaml=0.2.5=h7b6447c_0
   - zlib=1.2.13=h5eee18b_1
   - pip:
+      - anarci==1.3
       - attrs==25.3.0
       - biopython==1.85
       - biotite==1.2.0
@@ -144,6 +149,8 @@ dependencies:
       - huggingface-hub==0.30.2
       - humanfriendly==10.0
       - idna==3.10
+      - imgtgenedl==0.6.1
+      - importlib-resources==7.1.0
       - ipython==9.1.0
       - jinja2==3.1.6
       - joblib==1.4.2
@@ -189,6 +196,7 @@ dependencies:
       - scikit-learn==1.6.1
       - scipy==1.15.2
       - seaborn==0.13.2
+      - stitchr==1.3.1
       - sympy==1.13.3
       - tenacity==9.1.2
       - threadpoolctl==3.6.0

@@ -1,0 +1,28 @@
+{
+  "epitope": "TLMSAMTNL",
+  "hla_sequence": "GSHSMRYFFTSVSRPGRGEPRFIAVGYVDDTQFVRFDSDAASQRMEPRAPWIEQEGPEYWDGETRKVKAHSQTHRVDLGTLRGYYNQSEAGSHTVQRMYGCDVGSDWRFLRGYHQYAYDGKDYIALKEDLRSWTAADMAAQTTKHKWEAAHVAEQLRAYLEGTCVEWLRRYLENGKETLQRTDAPKTHMTHHAVSDHEATLRCWALSFYPAEITLTWQRDGEDQTQDTELVETRPAGDGTFQKWAAVVVPSGQEQRYTCHVQHEGLPKPLTLRWEP",
+  "tcra": "KEVEQNSGPLSVPEGAIASLNCTYSDRGSQSFFWYRQYSGKSPELIMFIYSNGDKEDGRFTAQLNKASQYVSLLIRDSQPSDSATYLCAVNNARLMFGDGTQLVVKP",
+  "tcrb": "GVTQTPKHLITATGQRVTLRCSPRSGDLSVYWYQQSLDQGLQFLIQYYNGEERAKGNILERFSAQQFPDLHSELNLSSLELGDSALYFCASSVAGSPEAFFGQGTRLTVV",
+  "cdr3a": "CAVNNARLMF",
+  "cdr3b": "CASSVAGSPEAFF",
+  "hla_allele": "HLA-A*02:01",
+  "cdr3a_core": "AVNNARLM",
+  "cdr3b_core": "SSVAGSPE",
+  "pmhc_chains": {
+    "A": "A",
+    "C": "C",
+    "B": "B"
+  },
+  "tcr_chains": {
+    "A": "D",
+    "B": "E"
+  },
+  "stitchr": {},
+  "main_python": "/home/zgq/data/software/anaconda3/envs/pmhc-III/bin/python",
+  "masif_python": "/data/zgq/software/anaconda3/envs/immuno_masif/bin/python3.8",
+  "surface_chain_ids": [
+    "ABC",
+    "AB"
+  ],
+  "preprocessing_order": "protonate_full_input_then_extract"
+}

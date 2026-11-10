@@ -1,0 +1,2 @@
+#!/bin/bash
+exec /data2/zgq/Immuno_masif/immuno_project/software/pdb2pqr_env/bin/python /data2/zgq/Immuno_masif/immuno_project/software/pdb2pqr_env/bin/pdb2pqr "$@"

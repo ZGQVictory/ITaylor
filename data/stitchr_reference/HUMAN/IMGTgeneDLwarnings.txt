@@ -1,0 +1,10 @@
+IMGTgeneDL_version:
+0.6.1
+
+input_arguments:
+/home/zgq/data/software/anaconda3/envs/pmhc-III/bin/IMGTgeneDL -m stitchr -n -s HUMAN
+
+Warnings:
+Detected 5 gene types to download: L, V, D, J, C.
+D region sequences have been requested for a locus that doesn't have them: A. Ignoring and continuing with request. 
+D region sequences have been requested for a locus that doesn't have them: G. Ignoring and continuing with request. 

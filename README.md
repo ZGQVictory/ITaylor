@@ -3,6 +3,13 @@
 ITaylor predicts pHLA–TCR recognition by combining paired sequence information with
 surface features derived independently from monomeric pHLA and TCR structures.
 
+For prediction from PDB structures, download and configure the MaSIF preprocessing
+pipeline following the instructions in
+[ITaylor-pHLA-TCR_MaSIF_pipeline](https://github.com/ZGQVictory/ITaylor-pHLA-TCR_MaSIF_pipeline).
+Then update `DEFAULT_SOURCE` (the pipeline's `source/` directory) and
+`DEFAULT_MASIF_PYTHON` (the Python executable in the configured `immuno_masif`
+environment) in `ITaylor_predict_usingPDB.py` to match your local installation.
+
 > **Zenodo — Data and Model Assets:** [10.5281/zenodo.22063489](https://doi.org/10.5281/zenodo.22063489)  
 > **Zenodo — Complete Software and Data:** [10.5281/zenodo.22065527](https://doi.org/10.5281/zenodo.22065527)
 
@@ -28,6 +35,7 @@ repository root while preserving the following paths:
 sequence_weight/neg_ratio_10/fold_{0..4}/best_model.pt
 surface_weight/neg_ratio_10/neg_ratio_10/fold_{0..4}/best_model.pt
 data/Database_stage1/09_FINAL_deduped_reindexed_cleaned.csv
+data/Database_stage1/HLA_summary.csv
 data/Database_stage2/imfp/
 Adaptive_correction/fold_calibration_seqonly/fold_{0..4}_val_predictions.csv
 Adaptive_correction/fold_calibration_surfonly/PANDORA_pdb_output/
@@ -39,40 +47,108 @@ Use `--preflight-only` before inference to identify missing packages or files.
 
 ## Single-sample prediction
 
-Use `ITaylor_predict.py` for one pHLA–TCR sample:
+Use `ITaylor_predict_usingPDB.py` to prepare surface features from PDB structures
+and predict one pHLA–TCR sample, or `ITaylor_predict.py` when MaSIF features are
+already available. Both accept the HLA and TCR input forms described below.
+
+### Predict from PDB structures
+
+The 9NMU example uses `example/9NMU_pmhc_ABC.pdb` and
+`example/9NMU_tcr_AB.pdb`, with sequences from `example/Example_detail.csv`.
+Run with explicit input arguments:
 
 ```bash
-python ITaylor_predict.py \
+python ITaylor_predict_usingPDB.py \
+  --sample_id 9NMU \
+  --pmhc_pdb example/9NMU_pmhc_ABC.pdb \
+  --tcr_pdb example/9NMU_tcr_AB.pdb \
   --epitope TLMSAMTNL \
-  --hla_allele "HLA-A*02:01" \
-  --hla_sequence "MATURE_HLA_SEQUENCE" \
-  --tcra "TCR_ALPHA_VARIABLE_SEQUENCE" \
-  --tcrb "TCR_BETA_VARIABLE_SEQUENCE" \
+  --hla_allele 'HLA-A*02:01' \
+  --hla_sequence GSHSMRYFFTSVSRPGRGEPRFIAVGYVDDTQFVRFDSDAASQRMEPRAPWIEQEGPEYWDGETRKVKAHSQTHRVDLGTLRGYYNQSEAGSHTVQRMYGCDVGSDWRFLRGYHQYAYDGKDYIALKEDLRSWTAADMAAQTTKHKWEAAHVAEQLRAYLEGTCVEWLRRYLENGKETLQRTDAPKTHMTHHAVSDHEATLRCWALSFYPAEITLTWQRDGEDQTQDTELVETRPAGDGTFQKWAAVVVPSGQEQRYTCHVQHEGLPKPLTLRWEP \
+  --tcra KEVEQNSGPLSVPEGAIASLNCTYSDRGSQSFFWYRQYSGKSPELIMFIYSNGDKEDGRFTAQLNKASQYVSLLIRDSQPSDSATYLCAVNNARLMFGDGTQLVVKP \
+  --tcrb GVTQTPKHLITATGQRVTLRCSPRSGDLSVYWYQQSLDQGLQFLIQYYNGEERAKGNILERFSAQQFPDLHSELNLSSLELGDSALYFCASSVAGSPEAFFGQGTRLTVV \
   --cdr3a CAVNNARLMF \
   --cdr3b CASSVAGSPEAFF \
+  --seq_device cpu \
+  --surf_device cpu \
+  --output_dir example/output_9NMU01
+```
+
+Outputs are saved to `example/output_9NMU01/`. For a folder that already contains
+generated surfaces, append `--reuse-surface` to the same command to rerun prediction.
+The example prints:
+
+```text
+fusion_prob=0.81787479
+```
+
+Surface preparation runs in the separate `immuno_masif` environment. Set
+`--masif_source /path/to/immuno_project/source` and
+`--masif_python /path/to/envs/immuno_masif/bin/python` for your installation.
+Chains are inferred from the sequences; use `--pmhc_chains ABC --tcr_chains AB`
+to specify them explicitly. `--prepare-only` generates surface features without
+running prediction.
+
+### Predict from existing MaSIF features
+
+The complete sequences for the 9NMU example are:
+
+```bash
+HLA_SEQUENCE='GSHSMRYFFTSVSRPGRGEPRFIAVGYVDDTQFVRFDSDAASQRMEPRAPWIEQEGPEYWDGETRKVKAHSQTHRVDLGTLRGYYNQSEAGSHTVQRMYGCDVGSDWRFLRGYHQYAYDGKDYIALKEDLRSWTAADMAAQTTKHKWEAAHVAEQLRAYLEGTCVEWLRRYLENGKETLQRTDAPKTHMTHHAVSDHEATLRCWALSFYPAEITLTWQRDGEDQTQDTELVETRPAGDGTFQKWAAVVVPSGQEQRYTCHVQHEGLPKPLTLRWEP'
+TCRA='KEVEQNSGPLSVPEGAIASLNCTYSDRGSQSFFWYRQYSGKSPELIMFIYSNGDKEDGRFTAQLNKASQYVSLLIRDSQPSDSATYLCAVNNARLMFGDGTQLVVKP'
+TCRB='GVTQTPKHLITATGQRVTLRCSPRSGDLSVYWYQQSLDQGLQFLIQYYNGEERAKGNILERFSAQQFPDLHSELNLSSLELGDSALYFCASSVAGSPEAFFGQGTRLTVV'
+
+
+python ITaylor_predict.py \
+  --epitope TLMSAMTNL --hla_allele 'HLA-A*02:01' \
+  --hla_sequence "$HLA_SEQUENCE" --tcra "$TCRA" --tcrb "$TCRB" \
+  --cdr3a CAVNNARLMF --cdr3b CASSVAGSPEAFF \
   --pmhc_masif_dir example/9NMU_pHLA01 \
   --tcr_masif_dir example/9NMU_TCR01 \
-  --seq_device cuda:0 \
-  --surf_device cuda:1
+  --seq_device cpu --surf_device cpu \
+  --output_dir example/output_9NMU_features
 ```
 
-The complete example sequences are available in `example/Example_detail.csv`. To
-validate the same command without loading the models, append:
+The example prints:
 
 ```text
---preflight-only
+fusion_prob=0.81787479
 ```
 
-The program prints one score to standard output:
+Use `--seq_device cuda:0 --surf_device cuda:1` to run inference on GPUs.
+`--output_dir` saves `prediction.json`, `resolved_inputs.json`, `meta_features.csv`
+and a prediction log. The PDB entry point also saves the generated MaSIF features.
 
-```text
-ITaylor_score=0.81703830
-```
+### HLA and TCR input options
+
+| Component          | Accepted input                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Peptide            | `--epitope SEQUENCE`                                                                                                   |
+| HLA allele         | `--hla_allele 'HLA-A*02:01'`; the sequence is retrieved from `data/Database_stage1/HLA_summary.csv`                    |
+| HLA sequence       | `--hla_sequence SEQUENCE`; also supply `--hla_allele` unless the sequence uniquely identifies an allele in the summary |
+| TCR alpha sequence | `--tcra SEQUENCE`, optionally with `--cdr3a CDR3`                                                                      |
+| TCR beta sequence  | `--tcrb SEQUENCE`, optionally with `--cdr3b CDR3`                                                                      |
+| TCR alpha genes    | `--cdr3a CDR3 --trav TRAV --traj TRAJ`                                                                                 |
+| TCR beta genes     | `--cdr3b CDR3 --trbv TRBV --trbj TRBJ`                                                                                 |
+
+If an HLA allele is not found, provide `--hla_sequence`. When both allele and
+sequence are supplied, the supplied sequence is used. Each TCR chain independently
+accepts a sequence or CDR3/V/J inputs. CDR3 sequences include the conserved initial
+C and terminal F/W; omitted CDR3s are inferred from TCR sequences with ANARCI.
+
+V/J/CDR3 reconstruction uses stitchr with **human** references. Install stitchr
+and its HUMAN reference in the prediction environment; `--stitchr_data_dir` can
+specify a reference directory containing `HUMAN/TRA.fasta` and `HUMAN/TRB.fasta`.
+ANARCI and HMMER are required for automatic CDR3 annotation and variable-domain
+trimming. Uppercase gene flags (`--TRAV`, `--TRAJ`, `--TRBV`, `--TRBJ`) are also accepted.
+
+The PDB entry point accepts these options as command-line flags or JSON fields.
+Command-line values override JSON values.
 
 ### Required surface files
 
-`--pmhc_masif_dir` must directly contain the pHLA `p1_*` files and
-`--tcr_masif_dir` the TCR `p2_*` files:
+`--pmhc_masif_dir` must directly contain pHLA `p1_*` files and `--tcr_masif_dir`
+the TCR `p2_*` files:
 
 ```text
 {p1|p2}_rho_wrt_center.npy
@@ -85,8 +161,59 @@ ITaylor_score=0.81703830
 {p1|p2}_input_feat_si.npy
 ```
 
-Optional structure-quality arguments are `--phla_dope_per_res`, `--tcr_lddt`,
-`--tcr_ptm`, and `--tcr_iptm`. Run `python ITaylor_predict.py --help` for all options.
+Append `--preflight-only` to check inputs and dependencies without loading models.
+Model paths can be set with `--seq_model_dir` and `--surf_model_dir`.
+Run either script with `--help` for all options.
+
+### Optional structure-quality scores
+
+Both single-sample scripts accept the following optional structure-quality scores (defaults: `phla_dope_per_res` uses the training-set mean minus one standard deviation; all TCR confidence scores default to 1.0 for RCSB structures or free-state structures from Molecular Dynamics). Supply the corresponding raw values for the generated pHLA / TCR monomers.
+
+_The single-sample scripts do not automatically extract these scores from the input
+PDBs. Read them from the original PANDORA/tFold outputs and pass them explicitly
+when available._
+
+| Option                | Value to supply                                                       |
+| --------------------- | --------------------------------------------------------------------- |
+| `--phla_dope_per_res` | PANDORA total DOPE score divided by the number of residues in its PDB |
+| `--tcr_lddt`          | tFold `Predicted lDDT-Ca score`, on the 0–1 scale                     |
+| `--tcr_ptm`           | tFold `Predicted pTM score`, on the 0–1 scale                         |
+| `--tcr_iptm`          | tFold `Predicted ipTM score`, on the 0–1 scale                        |
+
+
+For a specific case, the PDB command with optional scores is:
+
+```bash
+python ITaylor_predict_usingPDB.py \
+  --sample_id 9NMU \
+  --pmhc_pdb example/9NMU_pmhc_ABC.pdb \
+  --tcr_pdb example/9NMU_tcr_AB.pdb \
+  --epitope TLMSAMTNL --hla_allele 'HLA-A*02:01' \
+  --hla_sequence "$HLA_SEQUENCE" --tcra "$TCRA" --tcrb "$TCRB" \
+  --cdr3a CAVNNARLMF --cdr3b CASSVAGSPEAFF \
+  --phla_dope_per_res -2.5 \
+  --tcr_lddt 0.9328 --tcr_ptm 0.8798 --tcr_iptm 0.8434 \
+  --seq_device cpu --surf_device cpu \
+  --output_dir example/output_9NMU_quality
+```
+
+For existing MaSIF features, pass the same options to `ITaylor_predict.py`:
+
+```bash
+python ITaylor_predict.py \
+  --epitope TLMSAMTNL --hla_allele 'HLA-A*02:01' \
+  --hla_sequence "$HLA_SEQUENCE" --tcra "$TCRA" --tcrb "$TCRB" \
+  --cdr3a CAVNNARLMF --cdr3b CASSVAGSPEAFF \
+  --pmhc_masif_dir example/9NMU_pHLA01 \
+  --tcr_masif_dir example/9NMU_TCR01 \
+  --phla_dope_per_res -2.5 \
+  --tcr_lddt 0.9328 --tcr_ptm 0.8798 --tcr_iptm 0.8434 \
+  --seq_device cpu --surf_device cpu \
+  --output_dir example/output_9NMU_features_quality
+```
+
+The four quality values in these commands are illustrative; replace them with the
+scores for your specific pHLA-TCR pairs. 
 
 ## Batch testing
 
@@ -113,6 +240,23 @@ Each input CSV must contain:
 ```text
 id,hla_allele,Epitope,hla_alpha123_mature,tcra_variable,tcrb_variable,id_tcr
 ```
+
+Unlike the single-sample entry points, `ITaylor_test.py` automatically reads
+structure-quality scores from the PANDORA/tFold PDB headers. It does not accept the
+four single-sample quality flags. Prepare the following files under
+`analysis_code_newneg_seq/fold_calibration_surfonly/`:
+
+```text
+output_with_pdb_files.csv          # maps sample id to pdb_file
+PANDORA_pdb_output/<pdb_file>      # contains DOPE score:
+tcr_only_tFold/tcr_<id_tcr:06d>.pdb
+```
+
+The tFold PDBs must contain `Predicted lDDT-Ca score:`, `Predicted pTM score:` and
+`Predicted ipTM score:` records. The script divides PANDORA DOPE by the PDB residue
+count, matches scores using `id` / `id_tcr`, and applies the saved training-set
+normalization. `--imfp_dir` selects surface feature files; it does not change these
+structure-quality source paths.
 
 The optional `label` column enables AUROC and AUPRC calculation. By default,
 `ITaylor_test.py` writes all outputs to `predictions/ITaylor_test/`. Use

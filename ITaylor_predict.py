@@ -1,24 +1,32 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Example:
-# python ITaylor_predict.py --epitope TLMSAMTNL --hla_allele "HLA-A*02:01" --hla_sequence GSHSMRYFFTSVSRPGRGEPRFIAVGYVDDTQFVRFDSDAASQRMEPRAPWIEQEGPEYWDGETRKVKAHSQTHRVDLGTLRGYYNQSEAGSHTVQRMYGCDVGSDWRFLRGYHQYAYDGKDYIALKEDLRSWTAADMAAQTTKHKWEAAHVAEQLRAYLEGTCVEWLRRYLENGKETLQRTDAPKTHMTHHAVSDHEATLRCWALSFYPAEITLTWQRDGEDQTQDTELVETRPAGDGTFQKWAAVVVPSGQEQRYTCHVQHEGLPKPLTLRWEP  --tcra KEVEQNSGPLSVPEGAIASLNCTYSDRGSQSFFWYRQYSGKSPELIMFIYSNGDKEDGRFTAQLNKASQYVSLLIRDSQPSDSATYLCAVNNARLMFGDGTQLVVKP --tcrb GVTQTPKHLITATGQRVTLRCSPRSGDLSVYWYQQSLDQGLQFLIQYYNGEERAKGNILERFSAQQFPDLHSELNLSSLELGDSALYFCASSVAGSPEAFFGQGTRLTVV --cdr3a CAVNNARLMF  --cdr3b CASSVAGSPEAFF --pmhc_masif_dir ./example/9NMU_pHLA01/ --tcr_masif_dir ./example/9NMU_TCR01 --seq_model_dir ./sequence_weight/neg_ratio_10 --neg_ratio_10 ./surface_weight/neg_ratio10
-"""Predict one ITaylor_score from sequences and MaSIF features."""
+# python ITaylor_predict.py --epitope GILGFVFTL --hla_allele "HLA-A*02:01" --hla_sequence "<HLA_MATURE_SEQUENCE>" --tcra "<TCRA_VARIABLE_SEQUENCE>" --tcrb "<TCRB_VARIABLE_SEQUENCE>" --cdr3a "<CDR3A_SEQUENCE>" --cdr3b "<CDR3B_SEQUENCE>" --pmhc_masif_dir ./path/to/pmhc_masif --tcr_masif_dir ./path/to/tcr_masif --seq_model_dir ./sequence_weight/neg_ratio_10 --surf_model_dir ./surface_weight/neg_ratio10
+
+"""Predict one ITaylor fusion probability from sequences and MaSIF features."""
 
 from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import logging
 import sys
 from pathlib import Path
 
 import ITaylor_test as core
+import ITaylor_inputs as inputs
 
 
 ROOT = Path(__file__).resolve().parent
-CALIB_DIR = ROOT / "Adaptive_correction" / "calibration_meta_data"
-SEQ_POOL_DIR = ROOT / "Adaptive_correction" / "fold_calibration_seqonly"
+CALIB_DIR = ROOT / "analysis_code_newneg_seq" / "calibration_meta_data"
+SEQ_POOL_DIR = ROOT / "analysis_code_newneg_seq" / "fold_calibration_seqonly"
 MASIF_FEATURES = ("charge", "ddc", "hbond", "hphob", "si")
+
+
+def model_default(*candidates):
+    """Prefer released asset paths, with the matching local ensembles as fallback."""
+    return next((p for p in candidates if (ROOT / p).is_dir()), candidates[0])
 
 
 def resolve_path(value: str | Path) -> Path:
@@ -30,20 +38,29 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Predict the ITaylor score for one pHLA-TCR sample")
     parser.add_argument("--epitope", required=True)
-    parser.add_argument("--hla_allele", required=True,
+    parser.add_argument("--hla_allele",
                         help="HLA allele, for example HLA-A*02:01")
-    parser.add_argument("--hla_sequence", required=True,
+    parser.add_argument("--hla_sequence",
                         help="mature HLA alpha1/alpha2/alpha3 sequence")
-    parser.add_argument("--tcra", required=True, help="TCR alpha variable-region sequence")
-    parser.add_argument("--tcrb", required=True, help="TCR beta variable-region sequence")
-    parser.add_argument("--cdr3a", required=True, help="TCR alpha CDR3 sequence")
-    parser.add_argument("--cdr3b", required=True, help="TCR beta CDR3 sequence")
+    parser.add_argument("--tcra", help="TCR alpha sequence, or provide --trav/--traj/--cdr3a")
+    parser.add_argument("--tcrb", help="TCR beta sequence, or provide --trbv/--trbj/--cdr3b")
+    parser.add_argument("--cdr3a", help="Inclusive alpha CDR3; inferred from --tcra if omitted")
+    parser.add_argument("--cdr3b", help="Inclusive beta CDR3; inferred from --tcrb if omitted")
+    parser.add_argument("--hla_summary", default="data/Database_stage1/HLA_summary.csv")
+    parser.add_argument("--stitchr_data_dir", help="Stitchr Data root containing HUMAN/")
+    for name in ("trav", "traj", "trbv", "trbj"):
+        parser.add_argument("--" + name, "--" + name.upper(), dest=name,
+                            help="Human IMGT gene/allele for stitchr reconstruction")
     parser.add_argument("--pmhc_masif_dir", required=True,
                         help="directory directly containing p1_*.npy files")
     parser.add_argument("--tcr_masif_dir", required=True,
                         help="directory directly containing p2_*.npy files")
-    parser.add_argument("--seq_model_dir", default="sequence_weight/neg_ratio_10")
-    parser.add_argument("--neg_ratio_10", default="surface_weight/neg_ratio10")
+    parser.add_argument("--seq_model_dir", default=model_default(
+        "sequence_weight/neg_ratio_10", "runs-128_oldneg_newneg/stage1_ratio10_B128_focal_newneg/neg_ratio_10"))
+    parser.add_argument("--surf_model_dir", default=model_default(
+        "surface_weight/neg_ratio_10", "surface_weight/neg_ratio10",
+        "runs/stage2_surfnew/neg_ratio10/neg_ratio_10"))
+    parser.add_argument("--output_dir", help="Save resolved inputs, detailed prediction and meta features")
     parser.add_argument(
         "--database_csv",
         default="data/Database_stage1/09_FINAL_deduped_reindexed_cleaned.csv")
@@ -62,12 +79,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def normalize_args(args):
+def normalize_args(args, *, resolve_inputs=True):
     for name in ("pmhc_masif_dir", "tcr_masif_dir", "seq_model_dir",
-                 "neg_ratio_10", "database_csv"):
+                 "surf_model_dir", "database_csv"):
         setattr(args, name, resolve_path(getattr(args, name)))
     args.seq_model_dir = core.resolve_model_dir(args.seq_model_dir)
-    args.neg_ratio_10 = core.resolve_model_dir(args.neg_ratio_10)
+    args.surf_model_dir = core.resolve_model_dir(args.surf_model_dir)
+    args.hla_summary = resolve_path(args.hla_summary)
+    if args.stitchr_data_dir:
+        args.stitchr_data_dir = resolve_path(args.stitchr_data_dir)
+    if args.output_dir:
+        args.output_dir = resolve_path(args.output_dir)
+    if resolve_inputs:
+        args.input_annotations = inputs.resolve_sequences(args, surface_cores=False)
     return args
 
 
@@ -87,7 +111,7 @@ def preflight(args) -> list[str]:
             errors.append(f"Python package missing: {package} (import name: {module})")
 
     for label, model_dir in (("sequence", args.seq_model_dir),
-                             ("surface", args.neg_ratio_10)):
+                             ("surface", args.surf_model_dir)):
         for fold in range(5):
             path = model_dir / f"fold_{fold}" / "best_model.pt"
             if not path.is_file():
@@ -126,16 +150,21 @@ def preflight(args) -> list[str]:
     return errors
 
 
-def configure_logger() -> logging.Logger:
+def configure_logger(log_file=None) -> logging.Logger:
     logger = logging.getLogger("ITaylor_predict")
     logger.setLevel(logging.INFO)
     logger.propagate = False
     for handler in list(logger.handlers):
         logger.removeHandler(handler)
+        handler.close()
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(logging.Formatter("%(asctime)s | %(levelname)s | %(message)s",
                                            datefmt="%Y-%m-%d %H:%M:%S"))
     logger.addHandler(handler)
+    if log_file:
+        file_handler = logging.FileHandler(log_file, encoding="utf-8")
+        file_handler.setFormatter(handler.formatter)
+        logger.addHandler(file_handler)
     return logger
 
 
@@ -369,9 +398,11 @@ def build_fusion_row(args, sequence_logit: float, surface_logit: float,
     return pd.DataFrame([row])
 
 
-def run(args) -> float:
+def run(args, *, return_details: bool = False) -> float | dict:
+    """Keep the scalar API by default; optionally expose the complete fusion inputs."""
     core.import_runtime_dependencies()
-    logger = configure_logger()
+    output_dir = getattr(args, "output_dir", None)
+    logger = configure_logger(output_dir / "ITaylor_predict.log" if output_dir else None)
     from predict_stage1_logging import Stage1Predictor
     from predict_stage2_surfonly_logging import Stage2SurfOnlyPredictor
 
@@ -381,20 +412,35 @@ def run(args) -> float:
         esm_model_name=args.esm_model, logger=logger)
     logger.info("Loading surface ensemble")
     surface_predictor = Stage2SurfOnlyPredictor(
-        model_dir=str(args.neg_ratio_10), imfp_dir=str(ROOT),
+        model_dir=str(args.surf_model_dir), imfp_dir=str(ROOT),
         device=args.surf_device, logger=logger)
     sequence_logit = predict_sequence_logit(args, sequence_predictor)
     surface_logit = predict_surface_logit(args, surface_predictor)
     logger.info("Sequence logit=%.6f, surface logit=%.6f",
                 sequence_logit, surface_logit)
     frame = build_fusion_row(args, sequence_logit, surface_logit, logger)
-    probability, _, _, _ = core.apply_learned_fusion(frame, logger)
-    return float(probability[0])
+    probability, fused_logit, gate, alpha = core.apply_learned_fusion(frame, logger)
+    if not return_details:
+        return float(probability[0])
+    return {
+        "sequence_logit": sequence_logit,
+        "surface_logit": surface_logit,
+        "sequence_prob": float(core.sigmoid(core.np.asarray([sequence_logit]))[0]),
+        "surface_prob": float(core.sigmoid(core.np.asarray([surface_logit]))[0]),
+        **{name: float(frame[name].iloc[0]) for name in (
+            "seq_cal_logit", "surf_cal_logit", "seq_cal_prob", "surf_cal_prob")},
+        "fusion_prob": float(probability[0]),
+        "fusion_logit": float(fused_logit[0]),
+        "gate": float(gate[0]),
+        "alpha": float(alpha[0]),
+        "meta_features": {name: float(frame[name].iloc[0]) for name in core.FEATURE_COLS_N5},
+        "meta_feature_order": list(core.FEATURE_COLS_N5),
+    }
 
 
-def main() -> int:
+def main(argv=None) -> int:
     try:
-        args = normalize_args(build_parser().parse_args())
+        args = normalize_args(build_parser().parse_args(argv))
     except (OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
@@ -407,11 +453,25 @@ def main() -> int:
         print("Preflight passed.", file=sys.stderr)
         return 0
     try:
-        probability = run(args)
+        if args.output_dir:
+            args.output_dir.mkdir(parents=True, exist_ok=True)
+            resolved = {key: getattr(args, key) for key in (
+                "epitope", "hla_allele", "hla_sequence", "tcra", "tcrb", "cdr3a", "cdr3b")}
+            resolved["stitchr"] = args.input_annotations
+            (args.output_dir / "resolved_inputs.json").write_text(
+                json.dumps(resolved, indent=2) + "\n", encoding="utf-8")
+            details = run(args, return_details=True)
+            probability = details["fusion_prob"]
+            (args.output_dir / "prediction.json").write_text(
+                json.dumps(details, indent=2) + "\n", encoding="utf-8")
+            core.pd.DataFrame([details["meta_features"]], columns=details["meta_feature_order"]).to_csv(
+                args.output_dir / "meta_features.csv", index=False)
+        else:
+            probability = run(args)
     except Exception as exc:
         print(f"ERROR: prediction failed: {exc}", file=sys.stderr)
         return 3
-    print(f"ITaylor_score={probability:.8f}")
+    print(f"fusion_prob={probability:.8f}")
     return 0
 
 
