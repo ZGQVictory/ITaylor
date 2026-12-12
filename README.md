@@ -1,5 +1,7 @@
 # ITaylor: Hierarchical Integration of Sequence and Molecular Surface Features for pHLA–TCR Recognition
 
+![ITaylor integrates sequence and molecular surface features for pHLA–TCR recognition](Hierarchical%20Integration%20for%20pHLA-TCR%20Recognition.png)
+
 ITaylor predicts pHLA–TCR recognition by combining paired sequence information with
 surface features derived independently from monomeric pHLA and TCR structures.
 
