@@ -1,2 +1,3 @@
-example/output_9NMU01/surface/tmp/msms_*.vert linguist-generated=true
-example/output_9NMU01/surface/tmp/io.mc linguist-generated=true
+# MSMS vertex tables and MC-shell logs are data produced by the surface pipeline.
+msms_*.vert linguist-generated -linguist-detectable
+example/output_9NMU01/surface/tmp/io.mc linguist-generated -linguist-detectable
